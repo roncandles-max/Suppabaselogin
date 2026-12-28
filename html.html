@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supabase Login</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f4f4f5; }
+    .card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 340px; }
+    input { width: 100%; padding: 0.75rem; margin: 0.5rem 0 1rem; border: 1px solid #d4d4d8; border-radius: 4px; box-sizing: border-box; }
+    button { width: 100%; padding: 0.75rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; margin-bottom: 0.5rem; }
+    .btn-primary { background: #3ecf8e; color: #1c1c1c; }
+    .btn-secondary { background: #e4e4e7; color: #1c1c1c; }
+    #message { font-size: 0.875rem; margin-top: 1rem; text-align: center; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <!-- Auth Form -->
+    <form id="auth-form">
+      <h2 style="margin-top: 0;">Sign In</h2>
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="you@example.com" required>
+
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="••••••••" required>
+
+      <button type="submit" class="btn-primary">Log In</button>
+      <button type="button" id="signup-btn" class="btn-secondary">Sign Up</button>
+    </form>
+
+    <!-- Logged-In Dashboard -->
+    <div id="user-view" class="hidden">
+      <h2 style="margin-top: 0;">Welcome!</h2>
+      <p>Logged in as: <strong id="user-email"></strong></p>
+      <button id="logout-btn" class="btn-secondary">Log Out</button>
+    </div>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    // 1. Initialize the Supabase client
+    const SUPABASE_URL = 'https://ndpmnyxcaoulnqpornjv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_QZeasA5IvUx34k7SPVGPfA__LSTsrBP';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // DOM Elements
+    const authForm = document.getElementById('auth-form');
+    const userView = document.getElementById('user-view');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const signupBtn = document.getElementById('signup-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const userEmailSpan = document.getElementById('user-email');
+    const messageDiv = document.getElementById('message');
+
+    // Helper to display status messages
+    function showMessage(text, isError = false) {
+      messageDiv.textContent = text;
+      messageDiv.style.color = isError ? '#ef4444' : '#10b981';
+    }
+
+    // 2. Handle Login
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showMessage('Logging in...');
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: emailInput.value,
+        password: passwordInput.value,
+      });
+
+      if (error) {
+        showMessage(error.message, true);
+      } else {
+        showMessage('Logged in successfully!');
+      }
+    });
+
+    // 3. Handle Sign Up
+    signupBtn.addEventListener('click', async () => {
+      if (!emailInput.value || !passwordInput.value) {
+        return showMessage('Please enter an email and password.', true);
+      }
+      showMessage('Creating account...');
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email: emailInput.value,
+        password: passwordInput.value,
+      });
+
+      if (error) {
+        showMessage(error.message, true);
+      } else {
+        showMessage('Check your email for the confirmation link!');
+      }
+    });
+
+    // 4. Handle Logout
+    logoutBtn.addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      showMessage('Logged out.');
+    });
+
+    // 5. Listen for Auth State Changes (automatically updates UI)
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        authForm.classList.add('hidden');
+        userView.classList.remove('hidden');
+        userEmailSpan.textContent = session.user.email;
+      } else {
+        authForm.classList.remove('hidden');
+        userView.classList.add('hidden');
+        userEmailSpan.textContent = '';
+      }
+    });
+  </script>
+</body>
+</html>
